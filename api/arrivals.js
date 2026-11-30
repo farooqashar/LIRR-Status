@@ -22,9 +22,10 @@ const decode = (s) =>
     return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
   });
 
-const strip = (html = '') =>
+// Upstream sometimes sends null for an alert's header or text.
+const strip = (html) =>
   decode(
-    html
+    String(html ?? '')
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/p>/gi, '\n')
       .replace(/<[^>]+>/g, '')
