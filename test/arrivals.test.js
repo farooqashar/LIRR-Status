@@ -206,3 +206,23 @@ test('alert text leaves unknown entities as is', async () => {
   const { text } = await alertText('a &foo; b');
   assert.equal(text, 'a &foo; b');
 });
+
+for (const field of ['header', 'text']) {
+  test(`an alert with a null ${field} keeps the trains and comes back with an empty ${field}`, async () => {
+    const alert = { status: 'x', header: 'Elevator out', text: 'Use the ramp', branches: ['PJ'], is_planned: 0, [field]: null };
+    stubFetch(() => respond({ arrivals: [{ train_id: 'T1', train_num: '1234' }], alerts: [alert] }));
+    const res = await run({ station: 'HUN' });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers['Cache-Control'], 's-maxage=15, stale-while-revalidate=30');
+    assert.deepEqual(res.body.trains.map((t) => t.id), ['T1']);
+    assert.deepEqual(res.body.alerts, [
+      {
+        status: 'x',
+        header: field === 'header' ? '' : 'Elevator out',
+        text: field === 'text' ? '' : 'Use the ramp',
+        branches: ['PJ'],
+        planned: false,
+      },
+    ]);
+  });
+}
