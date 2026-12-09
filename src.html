@@ -206,6 +206,13 @@ function trackCell(t){
   return `<div class="trk none"><span class="n">—</span><span class="lbl">Track</span></div>`;
 }
 
+// Stops after `from` on this train's route (`stops` is the whole route, origin to terminus).
+// If upstream leaves `from` out, fall back to the full list.
+function ahead(t){
+  const i = t.stops.indexOf(from);
+  return i >= 0 ? t.stops.slice(i+1) : t.stops;
+}
+
 function rows(){
   if (!data) return null;
   const now = Date.now()/1000;
@@ -215,7 +222,8 @@ function rows(){
     const terminating = last === from;
     if (mode==='dep'){
       if (terminating) return false;
-      if (to && !t.stops.includes(to)) return false;
+      // `to` must come after `from`, or the train is heading the other way.
+      if (to && !ahead(t).includes(to)) return false;
     } else {
       if (!terminating) return false;
     }
@@ -246,8 +254,9 @@ function render(){
     const minsHtml = m===0 ? 'Now' : m<60 ? `${m}<small>min</small>` : `${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`;
     const [sTxt,sCls] = status(t);
     const destCode = mode==='dep' ? t.stops[t.stops.length-1] : t.stops[0];
-    const nStops = mode==='dep' ? (to ? t.stops.indexOf(to)+1 : t.stops.length) : t.stops.length-1;
-    const stopList = mode==='dep' ? t.stops : t.stops.slice(0,-1);
+    const next = mode==='dep' ? ahead(t) : null;
+    const nStops = mode==='dep' ? (to ? next.indexOf(to)+1 : next.length) : t.stops.length-1;
+    const stopList = mode==='dep' ? next : t.stops.slice(0,-1);
     const sid = 'stops-' + String(t.id).replace(/[^\w-]/g,'_');
     return `<div class="train ${t.canceled?'canceled':''} ${open.has(t.id)?'open':''}" data-id="${esc(t.id)}" style="--bc:${bc}" role="button" tabindex="0" aria-expanded="${open.has(t.id)}" aria-controls="${sid}">
       <div class="when"><div class="mins">${minsHtml}</div><div class="clock">${fmtClock(t.time)}</div></div>
