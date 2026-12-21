@@ -146,6 +146,7 @@ let mode = 'dep';
 let data = null, lastOk = 0, lastErr = 0, dataAt = 0, loadErr = false, timer = null, ctrl = null;
 const open = new Set();
 const openAlerts = new Set();
+let lastAlertsKey = null;
 
 function fillSelects(){
   const opts = Object.entries(STATIONS).map(([c,n]) => `<option value="${c}">${n}</option>`).join('');
@@ -273,6 +274,9 @@ function render(){
 
 function renderAlerts(){
   const a = (data?.alerts||[]).filter(x => x.header);
+  const alertsKey = JSON.stringify(a.map(x => [x.header, x.text || '']));
+  if (alertsKey === lastAlertsKey) return;
+  lastAlertsKey = alertsKey;
   const keys = new Set(a.map(x => x.header));
   for (const k of openAlerts) if (!keys.has(k)) openAlerts.delete(k);
   $('alerts').innerHTML = a.map(x => `<details class="alert" data-key="${esc(x.header)}" ${openAlerts.has(x.header)?'open':''}><summary>${esc(x.header)}</summary>${x.text?`<p>${esc(x.text)}</p>`:''}</details>`).join('');
